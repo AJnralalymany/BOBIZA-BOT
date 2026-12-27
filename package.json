@@ -14,20 +14,20 @@
         "test": "node test.js",
         "test2": "nodemon index.js"
     },
-    "homepage": "https://github.com/BrunoSobrino/TheMystic-Bot-MD",
+    "homepage": "https://github.com",
     "author": {
         "name": "BrunoSobrino"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/BrunoSobrino/TheMystic-Bot-MD.git"
+        "url": "git+https://github.com"
     },
     "bugs": {
-        "url": "https://github.com/BrunoSobrino/TheMystic-Bot-MD/issues"
+        "url": "https://github.com"
     },
     "license": "GPL-3.0-or-later",
     "dependencies": {
-        "@adiwajshing/baileys": "npm:@queenanya/baileys2@6.4.1",
+        "@adiwajshing/baileys": "npm:@whiskeysockets/baileys@^6.7.8",
         "@adiwajshing/keyed-db": "^0.2.4",
         "@bochilteam/scraper": "^3.0.0",
         "@vitalets/google-translate-api": "^8.0.0",
@@ -43,10 +43,10 @@
         "cheerio": "^1.0.0-rc.10",
         "colors": "1.4.0",
         "google-it": "*",
-        "javascript-obfuscator":"*",
+        "javascript-obfuscator": "*",
         "dotenv": "^16.1.4",
         "express": "^4.17.3",
-        "fb-downloader-scrapper": "^1.0.1", 
+        "fb-downloader-scrapper": "^1.0.1",
         "file-type": "^17.1.1",
         "fluent-ffmpeg": "^2.1.2",
         "fs": "^0.0.1-security",
@@ -69,7 +69,7 @@
         "perf_hooks": "^0.0.1",
         "pino": "^7.8.0",
         "carbon-now-scraper": "^1.0.1",
-        "puppeteer":"*",
+        "puppeteer": "*",
         "pino-pretty": "^7.5.1",
         "qrcode": "^1.5.0",
         "mime-types": "*",
