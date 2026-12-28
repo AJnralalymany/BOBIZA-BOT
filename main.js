@@ -86,7 +86,7 @@ const connectionOptions = {
   msgRetryCounterMap: () => {},
   logger: pino({ level: 'silent' }),
   auth: state,
-  browser: ['Ubuntu', 'Chrome', '20.0.04'],
+    browser: ['Mac OS', 'Safari', '17.0'],
   version
 };
 
