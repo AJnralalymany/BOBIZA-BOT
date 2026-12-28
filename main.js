@@ -30,7 +30,6 @@ serialize();
 global.__filename = function filename(pathURL = import.meta.url, rmPrefix = platform !== 'win32') { return rmPrefix ? /file:\/\/\//.test(pathURL) ? fileURLToPath(pathURL) : pathURL : pathToFileURL(pathURL).toString(); };
 global.__dirname = function dirname(pathURL) { return path.dirname(global.__filename(pathURL, true)); };
 global.__require = function require(dir = import.meta.url) { return createRequire(dir); };
-
 global.API = (name, path = '/', query = {}, apikeyqueryname) => (name in global.APIs ? global.APIs[name] : name) + path + (query || apikeyqueryname ? '?' + new URLSearchParams(Object.entries({ ...query, ...(apikeyqueryname ? { [apikeyqueryname]: global.APIKeys[name in global.APIs ? global.APIs[name] : name] } : {}) })) : '');
 
 global.timestamp = { start: new Date };
@@ -44,9 +43,7 @@ global.prefix = new RegExp('^[' + (opts['prefix'] || '*/i!#$%+£¢€¥^°=¶∆
 global.db = new Low(new JSONFile(`${opts._[0] ? opts._[0] + '_' : ''}database.json`));
 global.DATABASE = global.db;
 global.loadDatabase = async function loadDatabase() {
-  if (global.db.READ) return new Promise((resolve) => setInterval(async function () {
-    if (!global.db.READ) { clearInterval(this); resolve(global.db.data == null ? global.loadDatabase() : global.db.data); }
-  }, 1000));
+  if (global.db.READ) return new Promise((resolve) => setInterval(async function () { if (!global.db.READ) { clearInterval(this); resolve(global.db.data == null ? global.loadDatabase() : global.db.data); } }, 1000));
   if (global.db.data !== null) return;
   global.db.READ = true;
   await global.db.read().catch(console.error);
@@ -58,9 +55,7 @@ loadDatabase();
 
 global.chatgpt = new Low(new JSONFile(path.join(__dirname, "/db/chatgpt.json")));
 global.loadChatgptDB = async function loadChatgptDB() {
-  if (global.chatgpt.READ) return new Promise((resolve) => setInterval(async function () {
-    if (!global.chatgpt.READ) { clearInterval(this); resolve(global.chatgpt.data === null ? global.loadChatgptDB() : global.chatgpt.data); }
-  }, 1000));
+  if (global.chatgpt.READ) return new Promise((resolve) => setInterval(async function () { if (!global.chatgpt.READ) { clearInterval(this); resolve(global.chatgpt.data === null ? global.loadChatgptDB() : global.chatgpt.data); } }, 1000));
   if (global.chatgpt.data !== null) return;
   global.chatgpt.READ = true;
   await global.chatgpt.read().catch(console.error);
@@ -110,20 +105,14 @@ if (pairingCode && !conn.authState.creds.registered) {
   }, 3000);
 }
 
-if (!opts['test'] && global.db) {
-  setInterval(async () => { if (global.db.data) await global.db.write(); }, 30 * 1000);
-}
+if (!opts['test'] && global.db) { setInterval(async () => { if (global.db.data) await global.db.write(); }, 30000); }
 if (opts['server']) (await import('./server.js')).default(global.conn, PORT);
 
 function clearTmp() {
   const tmp = [tmpdir(), join(__dirname, './tmp')];
   const filename = [];
   tmp.forEach(dirname => { if (existsSync(dirname)) readdirSync(dirname).forEach(file => filename.push(join(dirname, file))); });
-  return filename.map(file => {
-    const stats = statSync(file);
-    if (stats.isFile() && (Date.now() - stats.mtimeMs >= 180000)) return unlinkSync(file);
-    return false;
-  });
+  return filename.map(file => { const stats = statSync(file); return (stats.isFile() && (Date.now() - stats.mtimeMs >= 180000)) ? unlinkSync(file) : false; });
 }
 
 function purgeSession() {
@@ -136,10 +125,7 @@ async function connectionUpdate(update) {
   global.stopped = connection;
   if (isNewLogin) conn.isInit = true;
   const code = lastDisconnect?.error?.output?.statusCode || lastDisconnect?.error?.output?.payload?.statusCode;
-  if (code && code !== DisconnectReason.loggedOut && conn?.ws.readyState !== CONNECTING) {
-    console.log(await global.reloadHandler(true).catch(console.error));
-    global.timestamp.connect = new Date;
-  }
+  if (code && code !== DisconnectReason.loggedOut && conn?.ws.readyState !== CONNECTING) { console.log(await global.reloadHandler(true).catch(console.error)); global.timestamp.connect = new Date; }
   if (global.db.data == null) loadDatabase();
   if (connection == 'open') console.log(chalk.yellow('✅ connected to whatsapp'));
   if (connection == 'close') console.log(chalk.yellow(`🚩 Conexion cerrada, borre ${global.authFile} y vuelva a conectar`));
@@ -150,17 +136,8 @@ process.on('uncaughtException', console.error);
 let isInit = true;
 let handler = await import('./handler.js');
 global.reloadHandler = async function (restatConn) {
-  try {
-    const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error);
-    if (Object.keys(Handler || {}).length) handler = Handler;
-  } catch (e) { console.error(e); }
-  if (restatConn) {
-    const oldChats = global.conn.chats;
-    try { global.conn.ws.close(); } catch {}
-    conn.ev.removeAllListeners();
-    global.conn = makeWASocket(connectionOptions, { chats: oldChats });
-    isInit = true;
-  }
+  try { const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error); if (Object.keys(Handler || {}).length) handler = Handler; } catch (e) { console.error(e); }
+  if (restatConn) { const oldChats = global.conn.chats; try { global.conn.ws.close(); } catch {} conn.ev.removeAllListeners(); global.conn = makeWASocket(connectionOptions, { chats: oldChats }); isInit = true; }
   if (!isInit) {
     conn.ev.off('messages.upsert', conn.handler);
     conn.ev.off('group-participants.update', conn.participantsUpdate);
@@ -178,7 +155,6 @@ global.reloadHandler = async function (restatConn) {
   conn.sSubject = '*الاسم الجديد:* @subject';
   conn.sIcon = '*تم تغيير صورة المجموعة*';
   conn.sRevoke = '*الرابط الجديد:* @revoke';
-
   conn.handler = handler.handler.bind(global.conn);
   conn.participantsUpdate = handler.participantsUpdate.bind(global.conn);
   conn.groupsUpdate = handler.groupsUpdate.bind(global.conn);
@@ -186,7 +162,6 @@ global.reloadHandler = async function (restatConn) {
   conn.onCall = handler.callUpdate.bind(global.conn);
   conn.connectionUpdate = connectionUpdate.bind(global.conn);
   conn.credsUpdate = saveCreds.bind(global.conn, true);
-
   conn.ev.on('messages.upsert', conn.handler);
   conn.ev.on('group-participants.update', conn.participantsUpdate);
   conn.ev.on('groups.update', conn.groupsUpdate);
@@ -203,11 +178,7 @@ const pluginFilter = filename => /\.js$/.test(filename);
 global.plugins = {};
 async function filesInit() {
   for (let filename of readdirSync(pluginFolder).filter(pluginFilter)) {
-    try {
-      let file = global.__filename(join(pluginFolder, filename));
-      const module = await import(file);
-      global.plugins[filename] = module.default || module;
-    } catch (e) { conn.logger.error(e); delete global.plugins[filename]; }
+    try { let file = global.__filename(join(pluginFolder, filename)); const module = await import(file); global.plugins[filename] = module.default || module; } catch (e) { conn.logger.error(e); delete global.plugins[filename]; }
   }
 }
 filesInit().then(() => Object.keys(global.plugins)).catch(console.error);
@@ -221,5 +192,4 @@ global.reload = async (_ev, filename) => {
     } else conn.logger.info(`new plugin - '${filename}'`);
     let err = syntaxerror(readFileSync(dir), filename, { sourceType: 'module', allowAwaitOutsideFunction: true });
     if (err) conn.logger.error(`syntax error while loading '${filename}'\n${format(err)}`);
-    else try {
-      const module = await import(`${global.__filename(dir)}?update=${Date.now()}`);
+    else try { const module = await import(dir + '?update=' + Date.now()); global.plugins[filename] = module.default || module; } catch (e) { conn.logger.error(`error require plugin '${filename}'\n${format(e)}`); }
