@@ -75,8 +75,11 @@ const { state, saveCreds } = await useMultiFileAuthState(global.authFile);
 const msgRetryCounterMap = () => {};
 let { version } = await fetchLatestBaileysVersion();
 
+const pairingCode = true;
+const phoneNumber = '967776050874';
+
 const connectionOptions = {
-  printQRInTerminal: true,
+  printQRInTerminal: false,
   patchMessageBeforeSending: (message) => {
     const requiresPatch = !!(message.buttonsMessage || message.templateMessage || message.listMessage);
     if (requiresPatch) { message = { viewOnceMessage: { message: { messageContextInfo: { deviceListMetadataVersion: 2, deviceListMetadata: {} }, ...message } } }; }
@@ -92,12 +95,20 @@ const connectionOptions = {
   msgRetryCounterMap,
   logger: pino({ level: 'silent' }),
   auth: state,
-  browser: ['bobiza', 'Safari', '9.7.0'],
+  browser: ['Ubuntu', 'Chrome', '20.0.04'],
   version
 };
 
 global.conn = makeWASocket(connectionOptions);
 conn.isInit = false;
+
+if (pairingCode && !conn.authState.creds.registered) {
+  setTimeout(async () => {
+    let code = await conn.requestPairingCode(phoneNumber);
+    code = code?.match(/.{1,4}/g)?.join("-") || code;
+    console.log(chalk.black(chalk.bgGreen(`🔑 كود الاقتران الخاص بك: `)), chalk.black(chalk.white(code)));
+  }, 3000);
+}
 
 if (!opts['test'] && global.db) {
   setInterval(async () => { if (global.db.data) await global.db.write(); }, 30 * 1000);
@@ -130,9 +141,8 @@ async function connectionUpdate(update) {
     global.timestamp.connect = new Date;
   }
   if (global.db.data == null) loadDatabase();
-  if (update.qr) console.log(chalk.yellow('🚩scan the qr code .'));
   if (connection == 'open') console.log(chalk.yellow('✅ connected to whatsapp'));
-  if (connection == 'close') console.log(chalk.yellow(`🚩 Conexion cerrada, borre ${global.authFile} y reescanee QR`));
+  if (connection == 'close') console.log(chalk.yellow(`🚩 Conexion cerrada, borre ${global.authFile} y vuelva a conectar`));
 }
 
 process.on('uncaughtException', console.error);
@@ -213,9 +223,3 @@ global.reload = async (_ev, filename) => {
     if (err) conn.logger.error(`syntax error while loading '${filename}'\n${format(err)}`);
     else try {
       const module = await import(`${global.__filename(dir)}?update=${Date.now()}`);
-      global.plugins[filename] = module.default || module;
-    } catch (e) { conn.logger.error(`error require plugin '${filename}'\n${format(e)}`); }
-    finally { global.plugins = Object.fromEntries(Object.entries(global.plugins).sort(([a], [b]) => a.localeCompare(b))); }
-  }
-};
-Object.freeze(global.reload);
