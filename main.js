@@ -40,7 +40,7 @@ const __dirname = global.__dirname(import.meta.url);
 global.opts = new Object(yargs(process.argv.slice(2)).exitProcess(false).parse());
 global.prefix = new RegExp('^[' + (opts['prefix'] || '*/i!#$%+£¢€¥^°=¶∆×÷π√✓©®:;?&.\\-.@aA').replace(/[|\\{}()[\]^$+*?.\-\^]/g, '\\$&') + ']');
 
-global.db = new Low(new JSONFile(`${opts._[0] ? opts._[0] + '_' : ''}database.json`));
+global.db = new Low(new JSONFile('database.json'));
 global.DATABASE = global.db;
 global.loadDatabase = async function loadDatabase() {
   if (global.db.READ) return new Promise((resolve) => setInterval(async function () { if (!global.db.READ) { clearInterval(this); resolve(global.db.data == null ? global.loadDatabase() : global.db.data); } }, 1000));
@@ -65,9 +65,8 @@ global.loadChatgptDB = async function loadChatgptDB() {
 };
 loadChatgptDB();
 
-global.authFile = `bobiza`;
+global.authFile = 'bobiza';
 const { state, saveCreds } = await useMultiFileAuthState(global.authFile);
-const msgRetryCounterMap = () => {};
 let { version } = await fetchLatestBaileysVersion();
 
 const pairingCode = true;
@@ -81,13 +80,10 @@ const connectionOptions = {
     return message;
   },
   getMessage: async (key) => {
-    if (store) {
-      const msg = await store.loadMessage(key.remoteJid, key.id);
-      return msg?.message || undefined;
-    }
+    if (store) { const msg = await store.loadMessage(key.remoteJid, key.id); return msg?.message || undefined; }
     return { conversation: "hello, i m BrunoSobrino" };
   },
-  msgRetryCounterMap,
+  msgRetryCounterMap: () => {},
   logger: pino({ level: 'silent' }),
   auth: state,
   browser: ['Ubuntu', 'Chrome', '20.0.04'],
@@ -101,24 +97,12 @@ if (pairingCode && !conn.authState.creds.registered) {
   setTimeout(async () => {
     let code = await conn.requestPairingCode(phoneNumber);
     code = code?.match(/.{1,4}/g)?.join("-") || code;
-    console.log(chalk.black(chalk.bgGreen(`🔑 كود الاقتران الخاص بك: `)), chalk.black(chalk.white(code)));
+    console.log(chalk.black(chalk.bgGreen('🔑 كود الاقتران الخاص بك: ')), chalk.black(chalk.white(code)));
   }, 3000);
 }
 
 if (!opts['test'] && global.db) { setInterval(async () => { if (global.db.data) await global.db.write(); }, 30000); }
 if (opts['server']) (await import('./server.js')).default(global.conn, PORT);
-
-function clearTmp() {
-  const tmp = [tmpdir(), join(__dirname, './tmp')];
-  const filename = [];
-  tmp.forEach(dirname => { if (existsSync(dirname)) readdirSync(dirname).forEach(file => filename.push(join(dirname, file))); });
-  return filename.map(file => { const stats = statSync(file); return (stats.isFile() && (Date.now() - stats.mtimeMs >= 180000)) ? unlinkSync(file) : false; });
-}
-
-function purgeSession() {
-  if (!existsSync('./bobiza')) return;
-  readdirSync('./bobiza').filter(f => f.startsWith('pre-key-')).forEach(f => unlinkSync(`./bobiza/${f}`));
-}
 
 async function connectionUpdate(update) {
   const { connection, lastDisconnect, isNewLogin } = update;
@@ -128,7 +112,7 @@ async function connectionUpdate(update) {
   if (code && code !== DisconnectReason.loggedOut && conn?.ws.readyState !== CONNECTING) { console.log(await global.reloadHandler(true).catch(console.error)); global.timestamp.connect = new Date; }
   if (global.db.data == null) loadDatabase();
   if (connection == 'open') console.log(chalk.yellow('✅ connected to whatsapp'));
-  if (connection == 'close') console.log(chalk.yellow(`🚩 Conexion cerrada, borre ${global.authFile} y vuelva a conectar`));
+  if (connection == 'close') console.log(chalk.yellow('🚩 Conexion cerrada, borre bobiza y vuelva a conectar'));
 }
 
 process.on('uncaughtException', console.error);
@@ -136,7 +120,7 @@ process.on('uncaughtException', console.error);
 let isInit = true;
 let handler = await import('./handler.js');
 global.reloadHandler = async function (restatConn) {
-  try { const Handler = await import(`./handler.js?update=${Date.now()}`).catch(console.error); if (Object.keys(Handler || {}).length) handler = Handler; } catch (e) { console.error(e); }
+  try { const Handler = await import('./handler.js?update=' + Date.now()).catch(console.error); if (Object.keys(Handler || {}).length) handler = Handler; } catch (e) { console.error(e); }
   if (restatConn) { const oldChats = global.conn.chats; try { global.conn.ws.close(); } catch {} conn.ev.removeAllListeners(); global.conn = makeWASocket(connectionOptions, { chats: oldChats }); isInit = true; }
   if (!isInit) {
     conn.ev.off('messages.upsert', conn.handler);
@@ -147,14 +131,14 @@ global.reloadHandler = async function (restatConn) {
     conn.ev.off('connection.update', conn.connectionUpdate);
     conn.ev.off('creds.update', conn.credsUpdate);
   }
-  conn.welcome = '@user*\n مرحبا صديقي في هذه المجموعة';
-  conn.bye = '😐😐\n@user\n*الى اللقاء👋🏻*';
+  conn.welcome = '@user مرحبا صديقي في هذه المجموعة';
+  conn.bye = '@user الى اللقاء';
   conn.spromote = '@user تمت ترقيته ليصبح أدمن';
-  conn.sdemote = '*@user تمت ازالته من الادمينز*';
-  conn.sDesc = '*الوصف الجديد:* @desc';
-  conn.sSubject = '*الاسم الجديد:* @subject';
-  conn.sIcon = '*تم تغيير صورة المجموعة*';
-  conn.sRevoke = '*الرابط الجديد:* @revoke';
+  conn.sdemote = '@user تمت ازالته من الادمينز';
+  conn.sDesc = 'الوصف الجديد: @desc';
+  conn.sSubject = 'الاسم الجديد: @subject';
+  conn.sIcon = 'تم تغيير صورة المجموعة';
+  conn.sRevoke = 'الرابط الجديد: @revoke';
   conn.handler = handler.handler.bind(global.conn);
   conn.participantsUpdate = handler.participantsUpdate.bind(global.conn);
   conn.groupsUpdate = handler.groupsUpdate.bind(global.conn);
@@ -176,20 +160,10 @@ global.reloadHandler = async function (restatConn) {
 const pluginFolder = global.__dirname(join(__dirname, './plugins'));
 const pluginFilter = filename => /\.js$/.test(filename);
 global.plugins = {};
-async function filesInit() {
-  for (let filename of readdirSync(pluginFolder).filter(pluginFilter)) {
-    try { let file = global.__filename(join(pluginFolder, filename)); const module = await import(file); global.plugins[filename] = module.default || module; } catch (e) { conn.logger.error(e); delete global.plugins[filename]; }
-  }
+for (let filename of readdirSync(pluginFolder).filter(pluginFilter)) {
+  try { let file = global.__filename(join(pluginFolder, filename)); const module = await import(file); global.plugins[filename] = module.default || module; } catch (e) { conn.logger.error(e); delete global.plugins[filename]; }
 }
-filesInit().then(() => Object.keys(global.plugins)).catch(console.error);
+await global.reloadHandler();
 
-global.reload = async (_ev, filename) => {
-  if (pluginFilter(filename)) {
-    let dir = global.__filename(join(pluginFolder, filename), true);
-    if (filename in global.plugins) {
-      if (existsSync(dir)) conn.logger.info(`updated plugin - '${filename}'`);
-      else { conn.logger.warn(`deleted plugin - '${filename}'`); return delete global.plugins[filename]; }
-    } else conn.logger.info(`new plugin - '${filename}'`);
-    let err = syntaxerror(readFileSync(dir), filename, { sourceType: 'module', allowAwaitOutsideFunction: true });
-    if (err) conn.logger.error(`syntax error while loading '${filename}'\n${format(err)}`);
-    else try { const module = await import(dir + '?update=' + Date.now()); global.plugins[filename] = module.default || module; } catch (e) { conn.logger.error(`error require plugin '${filename}'\n${format(e)}`); }
+setInterval(async () => { if (stopped !== 'close') await conn.updateProfileStatus('BOBIZA BOT').catch(() => {}); }, 60000);
+console.log('bobiza ready');
